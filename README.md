@@ -1,121 +1,86 @@
 # Gather
 
-> Go where interesting things happen.
+A full-stack platform for running developer meetups, conferences, and hackathons—from ticketing and QR check-in to project submissions, weighted judging, and certificates.
 
-**Gather** is a full-stack platform for discovering and organizing developer conferences, technical meetups, multi-round hackathons, and engineering communities.
+## Why I Built This
 
----
+Whenever I attended or helped organize developer meetups and hackathons, the workflow was always scattered across four or five tools: one site for RSVPs and tickets, a Google Form for project submissions, spreadsheets for judge scoring, and manual scripts or Canva exports for certificates.
 
-## Design Tokens
-
-| Token | Value | Usage |
-| :--- | :--- | :--- |
-| **Background** | `#F7F7F5` (Light) / `#0F100D` (Dark) | Primary page canvas |
-| **Surface** | `#FFFFFF` (Light) / `#191A15` (Dark) | Cards, modals, inputs, and dropdowns |
-| **Primary Text** | `#151515` (Light) / `#F5F5F2` (Dark) | Headings and primary buttons |
-| **Secondary Text** | `#686868` (Light) / `#9E9E98` (Dark) | Body copy and metadata |
-| **Muted Text** | `#AAAAAA` (Light) / `#6B6B65` (Dark) | Timestamps and labels |
-| **Accent** | `#CFFF3F` | Primary CTAs, live indicators, and badges |
-| **Dark Band** | `#181915` (Light) / `#141511` (Dark) | Feature and metrics sections |
-| **Border** | `#DDDCD7` (Light) / `#2B2C24` (Dark) | Card and input borders |
-| **Themes** | `Light` / `Dark` / `System` | Persisted client-side theme switching |
-| **Typography** | `Inter` | Tight heading tracking (`-0.04em`), uppercase labels |
+I built **Gather** as a side project to unify that entire lifecycle in one codebase and to challenge myself architecturally:
+- **End-to-end event + hackathon engine**: Connect ticket tiers, QR pass generation, check-in desks, team submissions, rubric judging, live leaderboards, and certificate verification in a single flow.
+- **Full-stack TypeScript monorepo**: Pair a Next.js App Router frontend with a structured NestJS API backed by PostgreSQL (Prisma), Redis, and Socket.IO.
+- **Zero-friction demo mode**: Keep Next.js route handlers and an in-memory store as a fallback so the frontend can still be previewed or deployed standalone even when Postgres and Redis aren't running.
 
 ---
 
-## Architecture & Stack
+## Features
 
-- **Frontend**: Next.js 16 (App Router), TypeScript, React 18, vanilla CSS custom properties (`src/app/globals.css`)
-- **Backend**: NestJS modular monolith (`backend/`) with Prisma ORM, PostgreSQL, and Redis
-- **Fallback API**: Next.js route handlers (`src/app/api/`) backed by an in-memory seed store (`src/lib/db.ts`) when `NEXT_PUBLIC_API_URL` is not configured
-- **Ticketing & QR**: QR generation (`qrcode`) and venue check-in verification
-- **Access Control**: Role-based views for `PARTICIPANT`, `ORGANIZER`, `JUDGE`, and `ADMIN`
+- **Events & Digital Tickets**: Searchable directory (`/events`), event pages with schedules and speakers, free RSVP and paid checkout flows, and scannable QR passes (`/tickets/:ticketId`).
+- **Organizer Console**: 10-step event builder (`/organizer/events/new`), dashboard metrics (`/organizer/dashboard`), and a live QR check-in desk (`/organizer/events/:id/checkin`) with duplicate-scan protection.
+- **Hackathons & Judging**: Track and problem-statement hub (`/hackathons/:id`), team project submission form (`/hackathons/:id/submit`), weighted `0–10` rubric scoring workspace for judges (`/judge/evaluations`), and live leaderboards (`/hackathons/:id/leaderboard`).
+- **Certificates & Admin**: Public certificate verification pages (`/certificates/:certificateId`) and an admin view (`/admin`) for service health and audit logs.
+- **Theme Support**: Light, dark, and system theme switching persisted on the client.
 
 ---
 
-## Repository Structure
+## Stack
+
+- **Frontend**: Next.js 16 (App Router), React 18, TypeScript, custom CSS variables (`src/app/globals.css`), `qrcode`, `lucide-react`
+- **Backend**: NestJS (`backend/`), Prisma ORM, PostgreSQL, Redis (`ioredis`), Socket.IO, JWT + Passport, Swagger (`/api/docs`)
+- **Infra**: Docker Compose for local Postgres & Redis, multi-stage `backend/Dockerfile` for container deploys
+
+---
+
+## Project Layout
 
 ```text
 Gather_full_stack/
 ├── src/
 │   ├── app/
-│   │   ├── (auth)/           # Login, signup, onboarding, password reset
-│   │   ├── (marketing)/      # Help, legal, pricing pages
-│   │   ├── (platform)/       # Dashboard, events, hackathons, judging, admin, organizer, checkout
-│   │   ├── api/              # Next.js route handlers (fallback & OAuth exchange)
-│   │   ├── oauth/            # OAuth popup and callback routes
-│   │   ├── globals.css
-│   │   ├── layout.tsx
-│   │   └── page.tsx
-│   ├── components/
-│   │   ├── auth/             # OAuth account selection modals
-│   │   ├── cards/            # Event and hackathon cards
-│   │   ├── layout/           # Navbar, footer, background, content protection
-│   │   ├── search/           # Search bar component
-│   │   └── theme/            # Theme provider and toggle
-│   └── lib/
-│       ├── api/              # Typed API client and resource modules
-│       ├── auth.ts           # Client session helpers
-│       ├── db.ts             # In-memory store and seed data
-│       ├── otp-store.ts      # Ephemeral OTP store for fallback routes
-│       └── types.ts          # Shared TypeScript interfaces
+│   │   ├── (auth)/             # login, signup, onboarding, forgot-password
+│   │   ├── (marketing)/        # help, legal, pricing
+│   │   ├── (platform)/         # admin, certificates, checkout, dashboard, events, hackathons, judge, notifications, organizer, payment, search, tickets
+│   │   ├── api/                # Next.js fallback & OAuth route handlers + /api/health
+│   │   └── oauth/              # OAuth popup and callback handling
+│   ├── components/             # UI cards, layout, search, auth modals, theme toggle
+│   └── lib/                    # API client, session helpers, types, fallback store
 ├── backend/
-│   ├── prisma/               # Prisma schema and seed script
-│   └── src/
-│       ├── common/           # Guards, decorators, filters, interceptors
-│       ├── core/             # Database, Redis, mail, storage, WebSocket gateway
-│       └── modules/          # admin, auth, certificates, events, hackathons, judging, notifications, organizations, payments, registrations, submissions, teams, users
+│   ├── prisma/                 # schema.prisma and seed.ts
+│   ├── src/
+│   │   ├── common/             # guards, decorators, filters, interceptors
+│   │   ├── core/               # database (Prisma), redis, mail, storage, websocket
+│   │   ├── modules/            # admin, auth, certificates, events, hackathons, judging, notifications, organizations, payments, registrations, submissions, teams, users
+│   │   └── health.controller.ts
+│   └── Dockerfile
 ├── scripts/
-│   └── share.bat             # Local Cloudflare tunnel script
-└── docker-compose.yml        # Local PostgreSQL and Redis containers
+│   └── share.bat               # Cloudflare quick-tunnel helper (port 3000)
+└── docker-compose.yml          # Local PostgreSQL 16 + Redis 7
 ```
 
 ---
 
-## Key Features
+## Running Locally
 
-### 1. Event Discovery & Digital Tickets
-- **Directory (`/events`)**: Filter by format (`In-Person`, `Online`, `Hybrid`), category, and keywords.
-- **Event Details (`/events/:eventId`)**: Agenda timeline, speaker roster, venue info, and ticket tier selection.
-- **Digital Ticket (`/tickets/:ticketId`)**: Scannable QR ticket, calendar export, and print support.
+### 1. Environment files
 
-### 2. 10-Step Event Builder (`/organizer/events/new`)
-Step-by-step event creation flow covering basic info, schedule, venue/virtual details, ticketing, custom registration fields, agenda, speakers, rules/FAQ, preview, and publishing.
+Copy the templates and update values for your environment:
 
-### 3. Venue QR Check-in (`/organizer/events/:id/checkin`)
-Ticket token verification, duplicate check-in prevention, attendance rate tracking, and recent check-in feed.
-
-### 4. Hackathons, Judging & Leaderboards
-- **Hackathon Hub (`/hackathons/:id`)**: Tracks, problem statements, judging rubric, and judge roster.
-- **Project Submission (`/hackathons/:id/submit`)**: Repository, demo, video, pitch deck, and tech stack submission.
-- **Judging Portal (`/judge/evaluations`)**: Weighted rubric sliders (`0-10`), private deliberation notes, and public feedback.
-- **Leaderboard (`/hackathons/:id/leaderboard`)**: Ranked project scores and podium breakdown.
-
-### 5. Digital Certificates (`/certificates/:certificateId`)
-Public certificate view with recipient details, issuer metadata, and verification QR code.
-
-### 6. Platform Administration (`/admin`)
-Service status overview, event directory, and audit log stream.
-
----
-
-## Local Setup
-
-### 1. Environment Variables
-Copy the example files and configure values as needed:
 ```bash
 cp .env.example .env.local
 cp backend/.env.example backend/.env
 ```
-Set `NEXT_PUBLIC_API_URL=http://localhost:5000/api/v1` in `.env.local` to route frontend requests directly to the NestJS backend instead of the Next.js `/api/*` fallback handlers.
 
-### 2. Install Dependencies
+By default, the frontend calls `/api/*` Next.js fallback routes so you can test the UI immediately. To connect it to the NestJS backend instead, uncomment `NEXT_PUBLIC_API_URL=http://localhost:5000/api/v1` in `.env.local`.
+
+### 2. Install dependencies
+
 ```bash
 npm install
 npm --prefix backend install
 ```
 
-### 3. Database & Redis (Backend)
+### 3. Start PostgreSQL & Redis (for the NestJS backend)
+
 ```bash
 docker compose up -d
 npm --prefix backend run prisma:generate
@@ -123,20 +88,28 @@ npm --prefix backend run prisma:migrate
 npm --prefix backend run prisma:seed
 ```
 
-### 4. Run Development Servers
+### 4. Start dev servers
+
 ```bash
-# Frontend (http://localhost:3000)
+# Frontend — http://localhost:3000
 npm run dev
 
-# Backend (http://localhost:5000/api/v1, Swagger at /api/docs)
+# Backend — http://localhost:5000/api/v1 (Swagger docs at /api/docs)
 npm run dev:backend
 ```
 
-### 5. Typecheck, Build & Test
+### 5. Checks, Builds & Tests
+
 ```bash
 npm run lint           # TypeScript type check
 npm run build          # Next.js production build
-npm run build:backend  # NestJS production build
+npm run build:backend  # NestJS build
 npm run test:backend   # Backend Jest unit tests
-npm start              # Start Next.js production server
 ```
+
+---
+
+## Deployment
+
+- **Frontend (Vercel)**: Deploy the root directory (`.`) as a standard Next.js app. Set `NEXT_PUBLIC_APP_URL`, `AUTH_SECRET`, and (for full-stack mode) `NEXT_PUBLIC_API_URL`.
+- **Backend + DB + Redis (Railway / Render / Docker)**: Deploy `backend/` using `backend/Dockerfile` alongside PostgreSQL and Redis, set `NODE_ENV=production`, `DATABASE_URL`, `REDIS_URL`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, and `FRONTEND_URL`, and point the health check to `/api/v1/health`.
