@@ -19,7 +19,7 @@ export const eventsApi = {
       return { success: true, data: events, total: events.length };
     }
 
-    // Resilient local fallback
+    // Local store fallback
     let events = db.getEvents();
     if (params?.q) {
       const q = params.q.toLowerCase();

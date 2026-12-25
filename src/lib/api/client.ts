@@ -99,8 +99,8 @@ export class ApiClient {
         data: json as T,
       };
     } catch (error: any) {
-      // If NestJS backend is temporarily offline or connection refused, fallback smoothly
-      console.warn(`[Gather API Client] Fetch to ${url} encountered network issue: ${error.message}.`);
+      // Return a structured error so callers can fall back cleanly when offline
+      console.warn(`[Gather API Client] Fetch to ${url} failed: ${error.message}.`);
       return {
         success: false,
         statusCode: 0,

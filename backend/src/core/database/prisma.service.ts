@@ -10,12 +10,11 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
     try {
       await this.$connect();
       this.isConnected = true;
-      this.logger.log('✅ PostgreSQL connection established via Prisma.');
+      this.logger.log('PostgreSQL connection established via Prisma.');
     } catch (error: any) {
       this.isConnected = false;
       this.logger.warn(
-        `⚠️ Could not connect to PostgreSQL at ${process.env.DATABASE_URL || 'default URL'}: ${error.message}. ` +
-        `Ensure PostgreSQL is running locally or via 'docker compose up -d'. Application will operate with resilient fallbacks.`,
+        `Could not connect to PostgreSQL (${error.message}). Falling back to in-memory data.`,
       );
     }
   }

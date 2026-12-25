@@ -19,7 +19,7 @@ export class MailService {
   }
 
   async sendEmail(to: string, subject: string, htmlContent: string): Promise<{ sent: boolean; reason?: string }> {
-    this.logger.log(`📧 Sending transactional email to: ${to} | Subject: "${subject}"`);
+    this.logger.log(`Sending transactional email to ${to} (${subject})`);
 
     const key = process.env.RESEND_API_KEY || this.resendApiKey;
 
@@ -42,11 +42,11 @@ export class MailService {
 
         if (!response.ok) {
           const err = await response.text();
-          this.logger.warn(`Resend email rejected: ${err}. Falling back to dev console.`);
+          this.logger.warn(`Resend email rejected: ${err}. Falling back to local log.`);
           return { sent: false, reason: `Resend error: ${err}` };
         }
 
-        this.logger.log(`✅ Transactional email successfully delivered to ${to} via Resend.`);
+        this.logger.log(`Transactional email delivered to ${to} via Resend.`);
         return { sent: true };
       } catch (err: any) {
         this.logger.error(`Resend dispatch network error: ${err.message}`);
@@ -97,7 +97,7 @@ export class MailService {
         </p>
       </div>
     `;
-    this.logger.log(`🔑 [PASSWORD RESET OTP] Target: ${to} | OTP Code: >>> ${otp} <<< (Valid for 15 minutes)`);
+    this.logger.log(`[Dev OTP] Password reset code generated for ${to}: ${otp} (valid 15m)`);
     return this.sendEmail(to, 'Gather — Password Reset Verification Code', html);
   }
 }

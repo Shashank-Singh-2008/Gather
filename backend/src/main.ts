@@ -67,8 +67,8 @@ async function bootstrap() {
 
   const port = process.env.PORT || 5000;
   await app.listen(port);
-  logger.log(`🚀 Gather Backend server running on: http://localhost:${port}/api/v1`);
-  logger.log(`📚 Swagger documentation available at: http://localhost:${port}/api/docs`);
+  logger.log(`Gather Backend server listening on http://localhost:${port}/api/v1`);
+  logger.log(`Swagger docs available at http://localhost:${port}/api/docs`);
 }
 
 bootstrap();

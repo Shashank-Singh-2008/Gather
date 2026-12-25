@@ -22,14 +22,14 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
 
       this.client.connect().then(() => {
         this.isRedisConnected = true;
-        this.logger.log('✅ Connected to Redis cache & lock service.');
-      }).catch((err) => {
+        this.logger.log('Connected to Redis cache and lock service.');
+      }).catch(() => {
         this.isRedisConnected = false;
-        this.logger.warn(`⚠️ Redis not reachable at ${redisUrl}. Utilizing resilient in-memory lock & cache fallback.`);
+        this.logger.warn(`Redis unreachable at ${redisUrl}. Using in-memory cache/lock fallback.`);
       });
     } catch (err: any) {
       this.isRedisConnected = false;
-      this.logger.warn(`⚠️ Redis initialization notice: ${err.message}. Using in-memory fallback.`);
+      this.logger.warn(`Redis initialization notice: ${err.message}. Using in-memory fallback.`);
     }
   }
 

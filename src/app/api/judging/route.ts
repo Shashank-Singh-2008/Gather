@@ -17,8 +17,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, error: 'submissionId and scores are required.' }, { status: 400 });
     }
 
-    // Calculate weighted total based on rubric
-    // Let's get the submission and hackathon
+    // Calculate weighted total based on the hackathon rubric
     const sub = db.getSubmissionById(submissionId);
     const hack = sub ? db.getHackathonById(sub.hackathonId) : null;
     const rubric = hack?.rubric || [];

@@ -449,7 +449,7 @@ export class AuthService {
     // Clean up OTP store
     AuthService.otpStore.delete(email);
 
-    this.logger.log(`✅ Password successfully reset for user: ${email}`);
+    this.logger.log(`Password reset completed for user: ${email}`);
 
     return {
       success: true,
