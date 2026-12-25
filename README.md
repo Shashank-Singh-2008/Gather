@@ -27,16 +27,67 @@ Gather's aesthetic is minimalist, modern, editorial, and developer-focused with 
 
 ## 2. Core Architecture & Tech Stack
 
-- **Framework**: Next.js 14 (App Router) with TypeScript & React 18
+- **Framework**: Next.js 16 (App Router) with TypeScript & React 18
 - **Styling**: Vanilla CSS Design Tokens (`globals.css`) with zero unnecessary CSS weight
-- **Database & State**: In-memory persistent database (`lib/db.ts`) pre-seeded with realistic technical events, hackathons, teams, rubric evaluations, and certificates
+- **Database & State**: PostgreSQL + Prisma ORM + Redis in the NestJS backend (`backend/`), with an in-memory fallback store (`src/lib/db.ts`) pre-seeded with realistic technical events, hackathons, teams, rubric evaluations, and certificates
 - **QR Engine**: Cryptographically tagged QR generation (`qrcode`) and real-time scanner verification
-- **APIs**: Full REST route handlers (`/api/events`, `/api/registrations`, `/api/checkin`, `/api/submissions`, `/api/judging`, `/api/auth/role`)
-- **Authentication & Role Access Control**: Secure login portal with role-based dashboard access (`PARTICIPANT`, `ORGANIZER`, `JUDGE`, `ADMIN`), with all organizer, admin, and judging tools protected behind authentication.
+- **APIs**: NestJS REST API (`/api/v1/*`) + Next.js App Router fallback handlers (`/api/events`, `/api/registrations`, `/api/checkin`, `/api/submissions`, `/api/judging`, `/api/auth/*`, `/api/hackathons/*`, `/api/certificates/*`, `/api/notifications/*`, `/api/payments/*`, `/api/admin/*`)
+- **Authentication & Role Access Control**: Login portal with role-based dashboard access (`PARTICIPANT`, `ORGANIZER`, `JUDGE`, `ADMIN`), with organizer, admin, and judging tools gated behind authentication.
 
 ---
 
-## 3. Key Feature Walkthrough
+## 3. Professional Monorepo Structure
+
+```text
+Gather_full_stack/
+├── src/                      # Next.js App Router Frontend & Serverless Fallbacks
+│   ├── app/                  # Pages, Route Groups, Layouts & Route Handlers
+│   │   ├── (auth)/           # Authentication views (Login, Signup, Onboarding, Forgot Password)
+│   │   ├── (marketing)/      # Public informational pages (Help, Legal, Pricing)
+│   │   ├── (platform)/       # Core SaaS views (Dashboard, Events, Hackathons, Judging, Admin, Organizer, Checkout)
+│   │   ├── api/              # Next.js route handlers (local & fallback REST endpoints)
+│   │   ├── oauth/            # OAuth popup & callback routes
+│   │   ├── globals.css       # Central design system, tokens & color schemes
+│   │   ├── layout.tsx        # Global layout wrapper & navigation
+│   │   └── page.tsx          # Landing page
+│   ├── components/           # Modular UI Component Library
+│   │   ├── auth/             # OAuth account modals
+│   │   ├── cards/            # EventCard, HackathonCard presentation cards
+│   │   ├── layout/           # Navbar, Footer, ContentProtection & InteractiveBackground
+│   │   ├── search/           # Hero & keyword search components
+│   │   └── theme/            # ThemeProvider & ThemeToggle (Dark/Light/System)
+│   └── lib/                  # Core Business Logic & Shared Utilities
+│       ├── api/              # Typed frontend API client services
+│       ├── auth.ts           # Client-side session management & role helpers
+│       ├── db.ts             # In-memory database & seed data
+│       ├── otp-store.ts      # Ephemeral OTP store for fallback auth routes
+│       └── types.ts          # Universal TypeScript data contracts & models
+├── backend/                  # Production-Ready NestJS API Server
+│   ├── prisma/               # Prisma schema & database migration seeds
+│   └── src/                  # Enterprise Modular Monolith Architecture
+│       ├── common/           # Cross-cutting guards, decorators, filters & interceptors
+│       ├── core/             # Infrastructure services (Database, Redis, Mail, Storage, WebSocket)
+│       └── modules/          # Domain feature modules
+│           ├── admin/        # Administrative platform controls & audit log streams
+│           ├── auth/         # JWT, OAuth & passport guards
+│           ├── certificates/ # Digital credential generation & verification
+│           ├── events/       # Events CRUD, tickets & catalog
+│           ├── hackathons/   # Hackathons & track definitions
+│           ├── judging/      # Rubric scoring & evaluation pipeline
+│           ├── notifications/# Real-time user alert streams
+│           ├── organizations/# Organizer guilds & communities
+│           ├── payments/     # Razorpay & Stripe webhook reconciliation
+│           ├── registrations/# RSVP processing & cryptographic QR issuance
+│           ├── submissions/  # Hackathon project submissions
+│           ├── teams/        # Team formation & invitations
+│           └── users/        # Profile & credential management
+├── scripts/                  # Developer & operational scripts (Cloudflare share script)
+└── docker-compose.yml        # PostgreSQL & Redis infrastructure container definitions
+```
+
+---
+
+## 4. Key Feature Walkthrough
 
 ### 🎟️ 1. Event Discovery & Digital Tickets
 - **Directory (`/events`)**: Multi-facet filters for format (`In-Person`, `Online`, `Hybrid`), category (`AI`, `Rust`, `Frontend`), and keywords.
@@ -74,21 +125,44 @@ A step-by-step progress stepper that preserves entered data:
 
 ---
 
-## 4. Getting Started Locally
+## 5. Getting Started Locally
 
-### Install dependencies
+### 1. Environment Setup
+Copy the template environment files and customize them for your environment:
+```bash
+cp .env.example .env.local
+cp backend/.env.example backend/.env
+```
+> Set `NEXT_PUBLIC_API_URL=http://localhost:5000/api/v1` in `.env.local` if you want the frontend to talk directly to the NestJS backend instead of the built-in Next.js `/api/*` fallback handlers.
+
+### 2. Install Dependencies
 ```bash
 npm install
+npm --prefix backend install
 ```
 
-### Run development server
+### 3. Start PostgreSQL & Redis (Optional for Backend Persistence)
 ```bash
+docker compose up -d
+npm --prefix backend run prisma:generate
+npm --prefix backend run prisma:migrate
+npm --prefix backend run prisma:seed
+```
+
+### 4. Run Development Servers
+```bash
+# Terminal 1: Next.js Frontend (http://localhost:3000)
 npm run dev
-```
-Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-### Build production bundle
+# Terminal 2: NestJS Backend (http://localhost:5000/api/v1, Swagger at /api/docs)
+npm run dev:backend
+```
+
+### 5. Verify, Test & Build
 ```bash
-npm run build
-npm start
+npm run lint           # TypeScript type check
+npm run build          # Next.js production build
+npm run build:backend  # NestJS production build
+npm run test:backend   # Backend Jest unit tests
+npm start              # Start Next.js production server
 ```
